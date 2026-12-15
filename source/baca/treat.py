@@ -376,7 +376,7 @@ def _to_indicator_stem(indicator: typing.Any) -> str:
     return abjad.string.to_shout_case(stem)
 
 
-def remove_reapplied_wrappers(leaf: abjad.Leaf, item: typing.Any) -> list | None:
+def remove_reapplied_wrappers(leaf: abjad.Leaf, item: typing.Any):
     assert isinstance(leaf, abjad.Leaf), repr(leaf)
     if isinstance(item, abjad.Bundle):
         indicator = item.indicator

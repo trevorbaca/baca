@@ -32,8 +32,7 @@ def test_SpacingSection():
     abjad.attach(spacing, voice[0])
     string = abjad.lilypond(voice)
 
-    assert string == abjad.string.normalize(
-        r"""
+    assert string == abjad.string.normalize(r"""
         \new Voice
         {
             \baca-start-strict-spacing-section #2 #24
@@ -42,5 +41,4 @@ def test_SpacingSection():
             e'4
             f'4
         }
-        """
-    )
+        """)
