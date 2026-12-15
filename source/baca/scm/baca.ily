@@ -1,4 +1,4 @@
-\version "2.25.26"
+\version "2.26.0"
 \language "english"
 \include "abjad.ily"
 \include "baca-articulations.ily"

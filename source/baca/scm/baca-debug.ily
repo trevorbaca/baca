@@ -1,4 +1,4 @@
-\version "2.25.26"
+\version "2.26.0"
 
 print-grob-properties = #( lambda (grob)
   (ly:message "")

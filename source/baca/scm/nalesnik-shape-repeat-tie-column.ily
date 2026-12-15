@@ -1,4 +1,4 @@
-\version "2.25.26"
+\version "2.26.0"
 
 % Author: David Nalesnik
 % Date: 2015-04-17
