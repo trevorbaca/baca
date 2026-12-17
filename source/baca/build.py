@@ -572,17 +572,10 @@ def _join_broken_spanners(text: str, messages: list[str]) -> str:
 def _log_timing(section_directory, timing):
     if "trevor" not in str(section_directory):
         return
-    _timing = section_directory / ".timing"
-    parts = []
-    for part in _timing.parts:
-        if part == os.path.sep:
-            pass
-        elif part == "Scores":
-            parts.extend(["Regression", "timing"])
-        else:
-            parts.append(part)
-    _timing_repo = "/" + os.path.sep.join(parts)
-    _timing_repo = pathlib.Path(_timing_repo)
+    directory = _regression_directory(section_directory, "timing")
+    if directory is None:
+        return
+    _timing_repo = directory / ".timing"
     if not _timing_repo.parent.is_dir():
         _timing_repo.parent.mkdir(parents=True)
     print_file_handling(f"Writing {baca.path.trim(_timing_repo)} ...", log_only=True)
@@ -875,6 +868,9 @@ def _persistent_indicator_color_suppression_tags():
 def _populate_verbose_repository(section_directory):
     if os.environ.get("GITHUB_WORKSPACE"):
         return
+    verbose_directory = _regression_directory(section_directory, "verbose")
+    if verbose_directory is None:
+        return
     print_main_task("Populating $REGRESSION/verbose repository ...")
     for name in ("music.ly", "music.ily", "layout.ily"):
         path = section_directory / name
@@ -883,23 +879,18 @@ def _populate_verbose_repository(section_directory):
         with path.open() as pointer:
             lines = pointer.readlines()
         string = "".join(lines)
-        parts = []
-        for part in path.parts:
-            if part == os.path.sep:
-                pass
-            elif part == "Scores":
-                parts.extend(["Regression", "verbose"])
-            else:
-                parts.append(part)
-        _untagged = "/" + os.path.sep.join(parts)
-        _untagged = pathlib.Path(_untagged)
-        if not _untagged.parent.is_dir():
-            _untagged.parent.mkdir(parents=True)
-        _untagged.write_text(string)
+        verbose_directory.mkdir(parents=True, exist_ok=True)
+        (verbose_directory / name).write_text(string)
 
 
 def _populate_untagged_repository(section_directory):
     if os.environ.get("GITHUB_WORKSPACE"):
+        return
+    untagged_directory = _regression_directory(section_directory, "untagged")
+    if untagged_directory is None:
+        return
+    bw_directory = _regression_directory(section_directory, "bw")
+    if bw_directory is None:
         return
     print_main_task("Populating $REGRESSION/untagged repository ...")
     for name in ("music.ly", "music.ily", "layout.ily"):
@@ -917,19 +908,8 @@ def _populate_untagged_repository(section_directory):
         lines = lines_
         string = "".join(lines)
         string = abjad.tag.remove_tags(string)
-        parts = []
-        for part in path.parts:
-            if part == os.path.sep:
-                pass
-            elif part == "Scores":
-                parts.extend(["Regression", "untagged"])
-            else:
-                parts.append(part)
-        _untagged = "/" + os.path.sep.join(parts)
-        _untagged = pathlib.Path(_untagged)
-        if not _untagged.parent.is_dir():
-            _untagged.parent.mkdir(parents=True)
-        _untagged.write_text(string)
+        untagged_directory.mkdir(parents=True, exist_ok=True)
+        (untagged_directory / name).write_text(string)
     for name in ("music.ly", "music.ily", "layout.ily"):
         path = section_directory / name
         if not path.exists():
@@ -960,25 +940,31 @@ def _populate_untagged_repository(section_directory):
             lines_.append(line)
         lines = lines_
         string = "".join(lines)
-        parts = []
-        for part in path.parts:
-            if part == os.path.sep:
-                pass
-            elif part == "Scores":
-                parts.extend(["Regression", "bw"])
-            else:
-                parts.append(part)
-        _bw = "/" + os.path.sep.join(parts)
-        _bw = pathlib.Path(_bw)
-        if not _bw.parent.is_dir():
-            _bw.parent.mkdir(parents=True)
-        _bw.write_text(string)
+        bw_directory.mkdir(parents=True, exist_ok=True)
+        (bw_directory / name).write_text(string)
     for name in ("music.ly", "music.ily", "layout.ily"):
         path = section_directory / name
         if not path.exists():
             continue
         safekeeping = section_directory / f"{name}.original"
         shutil.move(safekeeping, path)
+
+
+def _regression_directory(directory, repository):
+    """Return the corresponding regression directory only for builds under Scores."""
+    directory = directory.resolve()
+    for parent in directory.parents:
+        if parent.name == "Scores":
+            target = (
+                parent.parent
+                / "Regression"
+                / repository
+                / directory.relative_to(parent)
+            )
+            if target.resolve() != directory:
+                return target
+            break
+    return None
 
 
 def _remove_function_name_comments(section_directory):
@@ -1598,14 +1584,10 @@ def interpret_build_music(
     metadata = baca.path.get_metadata(contents_directory)
     do_not_populate_remote_repos = metadata.get("do_not_populate_remote_repos")
     if "trevor" in _sections_directory.parts and not do_not_populate_remote_repos:
-        print_main_task("Populating $REGRESSION/scorebuilds repository ...")
-        parts = list(_sections_directory.parts)
-        assert parts[4] == "Scores"
-        parts[4:5] = ["Regression", "scorebuilds"]
-        _builds_sections_directory = os.sep + os.sep.join(parts[1:])
-        shutil.copytree(
-            _sections_directory, _builds_sections_directory, dirs_exist_ok=True
-        )
+        target = _regression_directory(_sections_directory, "scorebuilds")
+        if target is not None:
+            print_main_task("Populating $REGRESSION/scorebuilds repository ...")
+            shutil.copytree(_sections_directory, target, dirs_exist_ok=True)
     remove = None
     if _sections_directory.is_dir() and not keep_temporary_files:
         remove = _sections_directory
