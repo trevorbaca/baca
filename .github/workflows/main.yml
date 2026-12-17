@@ -48,10 +48,10 @@ jobs:
       with:
         lilypond-version: ${{ matrix.lilypond-version }}
 
-    - name: Install trevor/dev branch of Abjad
+    - name: Install main branch of Abjad
       run: |
         # [dev] for black, flake8, isort, mypy, pytest
-        git clone -b trevor/dev https://github.com/Abjad/abjad.git /tmp/abjad
+        git clone -b main https://github.com/Abjad/abjad.git /tmp/abjad
         python -m pip install --upgrade pip
         python -m pip install /tmp/abjad[dev]
 
