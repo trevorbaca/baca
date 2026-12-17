@@ -21,7 +21,7 @@ extensions = [
     "uqbar.sphinx.api",
     "uqbar.sphinx.book",
     "uqbar.sphinx.inheritance",
-    "uqbar.sphinx.style",
+    "abjad.ext._style",
 ]
 
 graphviz_dot_args = ["-s32"]
