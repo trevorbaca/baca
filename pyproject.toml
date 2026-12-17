@@ -4,6 +4,12 @@ requires = ["setuptools>=61.0"]
 
 [project]
 authors = [{name = "Trevor Bača", email = "trevor.baca@gmail.com"}]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = ["abjad>=3.31"]
 description = "Trevor Bača's Abjad library."
 keywords = ["abjad", "lilypond", "music composition", "music notation"]
