@@ -97,7 +97,7 @@ def _call_lilypond_on_music_ly_in_section(
         decrescendo_too_small=True,
         overwriting_glissando=True,
     )
-    return int(timer.elapsed_time())
+    return timer.elapsed_time()
 
 
 def _color_persistent_indicators(
@@ -348,6 +348,14 @@ def _externalize_music_ly_path(music_ly):
                 pointer.write(messages)
 
 
+def _format_runtime(seconds):
+    if seconds == "SKIPPED":
+        return seconds
+    value = f"{seconds:.3f}"
+    unit = "second" if value == "1.000" else "seconds"
+    return f"{value} {unit}"
+
+
 def _handle_edition_tags(
     text: str, messages: list[str], build_identifier: str, build_type: str
 ) -> str:
@@ -584,21 +592,10 @@ def _log_timing(section_directory, timing):
         line = time.strftime("%Y-%m-%d %H:%M:%S") + "\n"
         pointer.write(line)
         python_runtime = timing.make_score + timing.postprocess
-        counter = abjad.string.pluralize("second", python_runtime)
-        line = f"Python runtime: {python_runtime} {counter}\n"
-        pointer.write(line)
-        counter = abjad.string.pluralize("second", timing.make_score)
-        line = f"  make_score(): {timing.make_score} {counter}\n"
-        pointer.write(line)
-        counter = abjad.string.pluralize("second", timing.postprocess)
-        line = f"  postprocess(): {timing.postprocess} {counter}\n"
-        pointer.write(line)
-        if timing.lilypond == "SKIPPED":
-            line = f"LilyPond runtime: {timing.lilypond}\n"
-        else:
-            counter = abjad.string.pluralize("second", timing.lilypond)
-            line = f"LilyPond runtime: {timing.lilypond} {counter}\n"
-        pointer.write(line)
+        pointer.write(f"Python runtime: {_format_runtime(python_runtime)}\n")
+        pointer.write(f"  make_score(): {_format_runtime(timing.make_score)}\n")
+        pointer.write(f"  postprocess(): {_format_runtime(timing.postprocess)}\n")
+        pointer.write(f"LilyPond runtime: {_format_runtime(timing.lilypond)}\n")
 
 
 def _make_section_clicktrack(lilypond_file, mtime, section_directory):
@@ -1083,9 +1080,9 @@ def _make_empty_mapping_proxy():
 
 @dataclasses.dataclass(slots=True, order=True, unsafe_hash=True)
 class Timing:
-    lilypond: int | None = None
-    make_score: int | None = None
-    postprocess: int | None = None
+    lilypond: float | typing.Literal["SKIPPED"] | None = None
+    make_score: float | None = None
+    postprocess: float | None = None
 
 
 @dataclasses.dataclass(frozen=True, slots=True, order=True, unsafe_hash=True)
@@ -1681,11 +1678,7 @@ def print_all_timing(timing):
     if hasattr(timing, "make_score"):
         python_runtime = timing.make_score + timing.postprocess
         print_timing("Python runtime", python_runtime)
-    if timing.lilypond == "SKIPPED":
-        lilypond_runtime = "SKIPPED"
-    else:
-        lilypond_runtime = int(timing.lilypond)
-    print_timing("LilyPond runtime", lilypond_runtime)
+    print_timing("LilyPond runtime", timing.lilypond)
 
 
 def print_always(string=""):
@@ -1722,13 +1715,9 @@ def print_tags(string):
 
 
 def print_timing(title, timer):
-    if isinstance(timer, int | str):
-        count = timer
-    else:
-        count = int(timer.elapsed_time)
-    counter = abjad.string.pluralize("second", count)
-    string = f"{title} {count} {counter} ..."
-    print_success(string)
+    if not isinstance(timer, int | float | str):
+        timer = timer.elapsed_time()
+    print_success(f"{title} {_format_runtime(timer)} ...")
 
 
 def read_environment(
@@ -1959,7 +1948,7 @@ def timed(timing_attribute):
             with abjad.contextmanagers.Timer() as timer:
                 result = function(*arguments, **keywords)
             if timing is not None:
-                setattr(timing, timing_attribute, int(timer.elapsed_time()))
+                setattr(timing, timing_attribute, timer.elapsed_time())
             return result
 
         return wrapper
