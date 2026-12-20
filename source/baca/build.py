@@ -4,6 +4,7 @@ Build.
 
 import dataclasses
 import functools
+import hashlib
 import json
 import os
 import pathlib
@@ -14,6 +15,7 @@ import sys
 import time
 import types
 import typing
+import uuid
 
 import abjad
 
@@ -1778,6 +1780,13 @@ def run_lilypond(
     pdf = ly_file_path.with_suffix(".pdf")
     lilypond_log_file_name = "." + ly_file_path.name + ".log"
     lilypond_log_file_path = directory / lilypond_log_file_name
+    report = os.environ.get("BACA_LILYPOND_RESULTS")
+    archive = os.environ.get("BACA_RAW_LOG_DIRECTORY")
+    # During a regression, give each invocation its own destination so a timeout
+    # can never be mistaken for the previous invocation's log.
+    raw = None
+    if report and archive:
+        raw = pathlib.Path(archive) / f"{uuid.uuid4().hex}.log"
     exit_code = 0
     with abjad.contextmanagers.temporary_directory_change(directory=directory):
         flags = get_includes()
@@ -1786,7 +1795,7 @@ def run_lilypond(
             exit_code = abjad.io.run_lilypond(
                 str(ly_file_path),
                 flags=flags,
-                lilypond_log_file_path=lilypond_log_file_path,
+                lilypond_log_file_path=raw or lilypond_log_file_path,
             )
         except TimeoutException as e:
             print(e)
@@ -1794,14 +1803,21 @@ def run_lilypond(
         finally:
             signal.alarm(0)
         # A music.py script can finish successfully after a failed compilation.
-        if report := os.environ.get("BACA_LILYPOND_RESULTS"):
+        if report:
             event = dict(
                 source=str(ly_file_path),
                 log=str(lilypond_log_file_path),
                 returncode=exit_code,
             )
+            if raw is not None and raw.is_file() and raw.stat().st_size:
+                event["raw_log"] = raw.name
+                event["raw_sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
             with open(report, "a", encoding="utf-8") as stream:
                 print(json.dumps(event), file=stream)
+        if raw is not None:
+            if not raw.is_file() or not raw.stat().st_size:
+                raise RuntimeError(f"No fresh LilyPond log for {ly_file_path}")
+            shutil.copyfile(raw, lilypond_log_file_path)
         _remove_lilypond_warnings(
             lilypond_log_file_path,
             crescendo_too_small=True,

@@ -161,3 +161,54 @@ def test_protect_unrelated_report(score):
     )
     assert result.returncode == 2
     assert existing.read_text() == "{}"
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_raw_regression_log(tmp_path, monkeypatch, code):
+    import hashlib
+
+    data = b"warning: crescendo too small\nexample\n   ^\nwarning: keep this\n"
+
+    def fake_run(path, *, flags, lilypond_log_file_path):
+        lilypond_log_file_path.write_bytes(data)
+        return code
+
+    monkeypatch.setattr(abjad.io, "run_lilypond", fake_run)
+    monkeypatch.setattr(baca.build, "get_includes", lambda: "")
+    source = tmp_path / "music.ly"
+    source.touch()
+    events = tmp_path / "events"
+    archive = tmp_path / "raw"
+    archive.mkdir()
+    monkeypatch.setenv("BACA_RAW_LOG_DIRECTORY", str(archive))
+    monkeypatch.delenv("BACA_LILYPOND_RESULTS", raising=False)
+    assert baca.build.run_lilypond(source) == code
+    assert not list(archive.iterdir())
+    monkeypatch.setenv("BACA_LILYPOND_RESULTS", str(events))
+    for _ in range(2):
+        assert baca.build.run_lilypond(source) == code
+    first, second = map(json.loads, events.read_text().splitlines())
+    assert first["raw_log"] != second["raw_log"]
+    for event in [first, second]:
+        assert (archive / event["raw_log"]).read_bytes() == data
+        assert event["raw_sha256"] == hashlib.sha256(data).hexdigest()
+        assert pathlib.Path(event["log"]).read_bytes() == b"warning: keep this\n"
+
+
+def test_no_stale_raw_log(tmp_path, monkeypatch):
+    def timeout(*args, **kwargs):
+        raise baca.build.TimeoutException("timeout")
+
+    monkeypatch.setattr(abjad.io, "run_lilypond", timeout)
+    monkeypatch.setattr(baca.build, "get_includes", lambda: "")
+    source = tmp_path / "music.ly"
+    source.touch()
+    old = tmp_path / ".music.ly.log"
+    old.write_text("old")
+    events = tmp_path / "events"
+    monkeypatch.setenv("BACA_RAW_LOG_DIRECTORY", str(tmp_path))
+    monkeypatch.setenv("BACA_LILYPOND_RESULTS", str(events))
+    with pytest.raises(RuntimeError, match="No fresh"):
+        baca.build.run_lilypond(source)
+    assert old.read_text() == "old"
+    assert json.loads(events.read_text())["returncode"] == 124
