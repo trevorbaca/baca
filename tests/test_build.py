@@ -69,3 +69,50 @@ def test_timing_precision(tmp_path, monkeypatch, capsys):
     assert log.read_text().endswith("LilyPond runtime: SKIPPED\n")
     baca.build.print_all_timing(timing)
     assert "LilyPond runtime SKIPPED ..." in capsys.readouterr().out
+
+
+def test_independent_glissando_warnings(tmp_path):
+    log = tmp_path / "music.log"
+    warning = "warning: overwriting glissando\n"
+    spanner = "warning: No spanner to end!!\n"
+    log.write_text(
+        warning + spanner + warning * 2 + spanner + warning + "[24]\n" + warning
+    )
+    for _ in range(2):
+        baca.build._remove_lilypond_warnings(log, overwriting_glissando=True)
+        assert log.read_text() == spanner * 2 + "[24]\n"
+
+
+def test_hairpin_context_and_adjacent_diagnostics(tmp_path):
+    log = tmp_path / "music.log"
+    hairpin = "path with spaces/music.ily:12:5: warning: crescendo too small\n"
+    retained = (
+        "warning: No spanner to end!!\n"
+        "Parsing...ERROR: In procedure ly:parse-file:\n"
+        "error: overwriting glissando\n"
+        "programming error: crescendo too small\n"
+    )
+    log.write_text(
+        hairpin
+        + "    \n    - \\tweak color #blue\n"
+        + hairpin
+        + retained
+        + hairpin
+        + "[40]\n[48]\n"
+        + hairpin
+    )
+    baca.build._remove_lilypond_warnings(
+        log, crescendo_too_small=True, overwriting_glissando=True
+    )
+    assert log.read_text() == retained + "[40]\n[48]\n"
+
+
+def test_hairpin_flags_are_independent(tmp_path):
+    log = tmp_path / "music.log"
+    crescendo = "warning: crescendo too small\n    \n    \\<\n"
+    decrescendo = "warning: decrescendo too small\n    \n    \\>\n"
+    log.write_text(crescendo + decrescendo)
+    baca.build._remove_lilypond_warnings(log, crescendo_too_small=True)
+    assert log.read_text() == decrescendo
+    baca.build._remove_lilypond_warnings(log, decrescendo_too_small=True)
+    assert log.read_text() == ""

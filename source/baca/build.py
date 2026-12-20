@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import signal
 import subprocess
@@ -92,14 +93,6 @@ def _call_lilypond_on_music_ly_in_section(
         music_ly_pdf = music_ly.parent / "music.ly.pdf"
         if music_ly_pdf.is_file():
             shutil.move(str(music_ly_pdf), str(music_pdf))
-    _music_ly_log = "." + music_ly.name + ".log"
-    _music_ly_log = music_ly.parent / _music_ly_log
-    _remove_lilypond_warnings(
-        _music_ly_log,
-        crescendo_too_small=True,
-        decrescendo_too_small=True,
-        overwriting_glissando=True,
-    )
     return timer.elapsed_time()
 
 
@@ -994,25 +987,35 @@ def _remove_lilypond_warnings(
     overwriting_glissando=None,
 ):
     assert path.name.endswith(".log"), repr(path)
-    lines = []
-    skip = 0
-    with open(path) as pointer:
-        for line in pointer.readlines():
-            if 0 < skip:
-                skip -= 1
-                continue
-            if crescendo_too_small and "crescendo too small" in line:
-                skip = 2
-                continue
-            if decrescendo_too_small and "decrescendo too small" in line:
-                skip = 2
-                continue
-            if overwriting_glissando and "overwriting glissando" in line:
-                skip = 1
-                continue
-            lines.append(line)
-    text = "".join(lines)
-    path.write_text(text)
+    suppress = {
+        "crescendo too small": crescendo_too_small,
+        "decrescendo too small": decrescendo_too_small,
+        "overwriting glissando": overwriting_glissando,
+    }
+    warning = re.compile(r"^(?:.*?:\d+(?::\d+)?:\s*)?warning:\s*(.+)$")
+    lines = path.read_text().splitlines(keepends=True)
+    kept = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        match = warning.match(line)
+        if not match or not suppress.get(match[1].strip()):
+            kept.append(line)
+            continue
+        # Glissando warnings stand alone. Only consume a recognizable
+        # two-line source excerpt after a hairpin warning.
+        if match[1].strip() != "overwriting glissando" and i + 1 < len(lines):
+            prefix, suffix = lines[i : i + 2]
+            if not prefix.strip() and suffix.lstrip().startswith(
+                (r"\<", r"\>", r"- \tweak")
+            ):
+                i += 2
+            elif suffix.strip() == "^" and not re.search(
+                r"warning:|error:", prefix, re.I
+            ):
+                i += 2
+    path.write_text("".join(kept))
 
 
 def _remove_site_comments(section_directory):
