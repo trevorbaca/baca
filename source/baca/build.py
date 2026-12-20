@@ -4,6 +4,7 @@ Build.
 
 import dataclasses
 import functools
+import json
 import os
 import pathlib
 import shutil
@@ -1787,9 +1788,20 @@ def run_lilypond(
                 flags=flags,
                 lilypond_log_file_path=lilypond_log_file_path,
             )
-            signal.alarm(0)
         except TimeoutException as e:
             print(e)
+            exit_code = 124
+        finally:
+            signal.alarm(0)
+        # A music.py script can finish successfully after a failed compilation.
+        if report := os.environ.get("BACA_LILYPOND_RESULTS"):
+            event = dict(
+                source=str(ly_file_path),
+                log=str(lilypond_log_file_path),
+                returncode=exit_code,
+            )
+            with open(report, "a", encoding="utf-8") as stream:
+                print(json.dumps(event), file=stream)
         _remove_lilypond_warnings(
             lilypond_log_file_path,
             crescendo_too_small=True,
