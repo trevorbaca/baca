@@ -2301,6 +2301,7 @@ _color_octaves_alias = color_octaves
 
 def color_out_of_range_pitches(score: abjad.Score) -> None:
     indicator = _enums.ALLOW_OUT_OF_RANGE
+    check_range = getattr(abjad.iterpitches, "in_instrument_range", None)
     tag = _helpers.function_name(_frame())
     tag = tag.append(_tags.OUT_OF_RANGE_COLORING)
     for voice in abjad.iterate.components(score, abjad.Voice):
@@ -2312,9 +2313,14 @@ def color_out_of_range_pitches(score: abjad.Score) -> None:
             instrument = abjad.get.effective_indicator(pleaf, abjad.Instrument)
             if instrument is None:
                 continue
-            if not abjad.iterpitches.sounding_pitches_are_in_range(
-                pleaf, instrument.pitch_range
-            ):
+            if check_range is None:
+                # Abjad 3.31 predates in_instrument_range().
+                in_range = abjad.iterpitches.sounding_pitches_are_in_range(
+                    pleaf, instrument.pitch_range
+                )
+            else:
+                in_range = check_range(pleaf, instrument)
+            if not in_range:
                 string = r"\baca-out-of-range-coloring"
                 literal = abjad.LilyPondLiteral(string, site="before")
                 abjad.attach(literal, pleaf, tag=tag)
