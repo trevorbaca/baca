@@ -1791,6 +1791,9 @@ def _replace_rests_with_multimeasure_rests(
     pairs = zip(offsets, time_signatures, strict=True)
     offset_to_time_signature = dict(pairs)
     for voice in abjad.select.components(score, abjad.Voice):
+        # Only rests parented directly by this voice can be replaced.
+        if not any(isinstance(component, abjad.Rest) for component in voice):
+            continue
         leaves = abjad.select.leaves(voice)
         groups = abjad.select.group_by_measure(leaves)
         for group in groups:
