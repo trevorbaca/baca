@@ -1878,7 +1878,6 @@ def _set_not_yet_pitched_to_staff_position_zero(score: abjad.Score) -> None:
 
 
 def _shift_measure_initial_clefs(
-    first_measure_number: int,
     offset_to_measure_number: dict[abjad.Offset, int],
     score: abjad.Score,
 ) -> None:
@@ -1895,7 +1894,7 @@ def _shift_measure_initial_clefs(
             if measure_number is None:
                 continue
             clef = wrapper.unbundle_indicator()
-            _override.clef_shift(leaf, clef, first_measure_number)
+            _override._clef_shift_at_measure(leaf, clef, measure_number)
 
 
 def _style_anchor_notes(score: abjad.Score) -> None:
@@ -2764,7 +2763,6 @@ def postprocess(
                 score,
             )
             _shift_measure_initial_clefs(
-                first_measure_number,
                 offset_to_measure_number,
                 score,
             )

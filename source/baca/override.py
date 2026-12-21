@@ -293,6 +293,14 @@ def clef_shift(
     leaf = abjad.select.leaf(argument, 0)
     measure_number = abjad.get.measure_number(leaf)
     measure_number += first_measure_number - 1
+    return _clef_shift_at_measure(argument, clef, measure_number)
+
+
+def _clef_shift_at_measure(
+    argument,
+    clef: str | abjad.Clef,
+    measure_number: int,
+) -> list[abjad.wrapper.Wrapper]:
     measure_number_tag = abjad.Tag(f"MEASURE_{measure_number}")
     wrappers = []
     wrappers_ = clef_x_extent_false(argument)
