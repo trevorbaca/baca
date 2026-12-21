@@ -2,10 +2,12 @@
 Section.
 """
 
+import bisect
 import collections
 import copy
 import dataclasses
 import importlib
+import itertools
 import types
 import typing
 from inspect import currentframe as _frame
@@ -1263,6 +1265,16 @@ def _global_rests_are_meaningful(context: abjad.Context) -> bool:
     return False
 
 
+def _group_leaves_by_measure(
+    leaves: list[abjad.Leaf], starts: list[abjad.Offset]
+) -> list[list[abjad.Leaf]]:
+    def measure_number(leaf):
+        start = abjad.get.timespan(leaf).start_offset
+        return bisect.bisect_right(starts, start)
+
+    return [list(group) for _, group in itertools.groupby(leaves, measure_number)]
+
+
 def _label_clock_time(
     clock_time_override: abjad.MetronomeMark | None,
     fermata_measure_numbers: list[int],
@@ -1782,6 +1794,9 @@ def _replace_rests_with_multimeasure_rests(
     assert isinstance(offset_to_measure_number, dict)
     keys = offset_to_measure_number.keys()
     assert all(isinstance(_, abjad.Offset) for _ in keys)
+    # The anchor skip starts a separate group but can not supply a time signature.
+    measure_starts = sorted(keys)
+    duration_changed = False
     if len(offset_to_measure_number) == len(time_signatures) + 1:
         items = list(offset_to_measure_number.items())
         offset_to_measure_number = dict(items[:-1])
@@ -1804,7 +1819,10 @@ def _replace_rests_with_multimeasure_rests(
         if not any(isinstance(component, abjad.Rest) for component in voice):
             continue
         leaves = abjad.select.leaves(voice)
-        groups = abjad.select.group_by_measure(leaves)
+        if duration_changed:
+            groups = abjad.select.group_by_measure(leaves)
+        else:
+            groups = _group_leaves_by_measure(leaves, measure_starts)
         for group in groups:
             if not all(isinstance(_, abjad.Rest) for _ in group):
                 continue
@@ -1825,6 +1843,8 @@ def _replace_rests_with_multimeasure_rests(
             # of offset changes before checking any subsequent group.
             if abjad.get.duration(group, preprolated=True) != time_signature.duration():
                 apply_replacements()
+                # Later voices may no longer align with the original skip offsets.
+                duration_changed = True
     apply_replacements()
 
 
