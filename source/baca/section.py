@@ -1790,6 +1790,15 @@ def _replace_rests_with_multimeasure_rests(
     assert all(isinstance(_, abjad.Offset) for _ in offsets), repr(offsets)
     pairs = zip(offsets, time_signatures, strict=True)
     offset_to_time_signature = dict(pairs)
+    replacements: list[tuple[list, abjad.TimeSignature]] = []
+
+    def apply_replacements() -> None:
+        for group, time_signature in replacements:
+            rest = abjad.MultimeasureRest("R1", dmp=time_signature.pair)
+            abjad.mutate.replace(group[:1], [rest], wrappers=True)
+            abjad.mutate.replace(group[1:], [])
+        replacements.clear()
+
     for voice in abjad.select.components(score, abjad.Voice):
         # Only rests parented directly by this voice can be replaced.
         if not any(isinstance(component, abjad.Rest) for component in voice):
@@ -1811,10 +1820,12 @@ def _replace_rests_with_multimeasure_rests(
             if stop_offset not in offset_to_time_signature:
                 continue
             time_signature = offset_to_time_signature[start_offset]
-            pair = time_signature.pair
-            multimeasure_rest = abjad.MultimeasureRest("R1", dmp=pair)
-            abjad.mutate.replace(group[:1], [multimeasure_rest], wrappers=True)
-            abjad.mutate.replace(group[1:], [])
+            replacements.append((group, time_signature))
+            # A rest can span multiple measures. Preserve the original order
+            # of offset changes before checking any subsequent group.
+            if abjad.get.duration(group, preprolated=True) != time_signature.duration():
+                apply_replacements()
+    apply_replacements()
 
 
 def _set_intermittent_to_staff_position_zero(score: abjad.Score) -> None:
