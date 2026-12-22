@@ -475,19 +475,9 @@ def remove_reapplied_wrappers(leaf: abjad.Leaf, item: typing.Any):
     return None
 
 
-def treat_persistent_wrapper(
-    manifests: dict,
-    wrapper: abjad.wrapper.Wrapper,
-    status: str,
-) -> abjad.wrapper.Wrapper | None:
-    assert isinstance(manifests, dict), repr(manifests)
-    assert isinstance(wrapper, abjad.wrapper.Wrapper), repr(wrapper)
-    assert wrapper.component() is not None
-    assert isinstance(status, str), repr(status)
-    unbundled_indicator = wrapper.unbundle_indicator()
-    assert unbundled_indicator.persistent is True, repr(wrapper)
-    if getattr(unbundled_indicator, "spanner_stop", False) is True:
-        return None
+def _skip_persistent_treatment(indicator: typing.Any) -> bool:
+    if getattr(indicator, "spanner_stop", False) is True:
+        return True
     prototype = (
         abjad.Glissando,
         abjad.RepeatTie,
@@ -500,7 +490,21 @@ def treat_persistent_wrapper(
         abjad.Tie,
         abjad.VoiceNumber,
     )
-    if isinstance(unbundled_indicator, prototype):
+    return isinstance(indicator, prototype)
+
+
+def treat_persistent_wrapper(
+    manifests: dict,
+    wrapper: abjad.wrapper.Wrapper,
+    status: str,
+) -> abjad.wrapper.Wrapper | None:
+    assert isinstance(manifests, dict), repr(manifests)
+    assert isinstance(wrapper, abjad.wrapper.Wrapper), repr(wrapper)
+    assert wrapper.component() is not None
+    assert isinstance(status, str), repr(status)
+    unbundled_indicator = wrapper.unbundle_indicator()
+    assert unbundled_indicator.persistent is True, repr(wrapper)
+    if _skip_persistent_treatment(unbundled_indicator):
         return None
     wrapper_context_name = wrapper.context_name()
     assert wrapper_context_name is not None

@@ -3453,6 +3453,8 @@ def treat_untreated_persistent_wrappers(
             indicator = wrapper.unbundle_indicator()
             if not getattr(indicator, "persistent", False):
                 continue
+            if _treat._skip_persistent_treatment(indicator):
+                continue
             if wrapper.tag() is not None and has_persistence_tag(wrapper.tag()):
                 continue
             prototype: type | tuple[type, ...]
@@ -3464,7 +3466,6 @@ def treat_untreated_persistent_wrappers(
                 prototype = tempo_prototype
             else:
                 prototype = type(indicator)
-            # TODO: optimize
             previous_indicator = abjad.get.effective_indicator(leaf, prototype, n=-1)
             if _treat.compare_persistent_indicators(previous_indicator, indicator):
                 status = "redundant"
