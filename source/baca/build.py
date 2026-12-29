@@ -1296,14 +1296,13 @@ def color_persistent_indicators(file, *, undo=False):
     return messages
 
 
-def get_includes():
-    strings = []
+def get_includes() -> list[str]:
     abjad_contents = pathlib.Path(abjad.__file__).parent
-    strings.append(f"--include={abjad_contents}/scm")
     baca_contents = pathlib.Path(baca.__file__).parent
-    strings.append(f" --include={baca_contents}/scm")
-    string = " ".join(strings)
-    return string
+    return [
+        f"--include={abjad_contents}/scm",
+        f"--include={baca_contents}/scm",
+    ]
 
 
 def handle_build_tags(_sections_directory):
