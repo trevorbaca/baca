@@ -25,7 +25,7 @@ if mode != "silent":
 
 @pytest.fixture
 def builds(tmp_path):
-    for name in [SCRIPT, "_regression.py"]:
+    for name in [SCRIPT, "_assembly.py", "_regression.py"]:
         shutil.copy(SCRIPTS / name, tmp_path)
     (tmp_path / "interpret-build-music.py").write_text(INTERPRETER)
     root = tmp_path / "example"

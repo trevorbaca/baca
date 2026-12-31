@@ -84,6 +84,13 @@ jobs:
         make isort-check
         make mypy
 
+    - name: Ensure Poppler tools for assembly tests
+      run: |
+        if ! command -v pdfinfo || ! command -v pdftoppm; then
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+        fi
+
     - name: Run pytest
       run: |
         make pytest

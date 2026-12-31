@@ -134,6 +134,8 @@ def _display(result, kind):
         label = f"\033[1;{color}m{label}\033[0m"
     files = result["files"]
     detail = " | ".join(result["issues"])
+    if not detail and result.get("mode") == "assembled":
+        detail = f"{len(result['resources'])} inputs verified"
     if not detail:
         same = sum(f["comparison"] == "same" for f in files.values())
         noun = "file" if len(files) == 1 else "files"

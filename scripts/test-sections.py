@@ -2,23 +2,39 @@
 """Rebuild numbered score sections and compare tracked outputs with the Git index."""
 
 import argparse
+import hashlib
 import os
 import sys
+import tomllib
 
 import _regression as regression
 
 
-def _discover(root):
+def _discover(root, standalone):
     directory = root / "source" / root.name / "sections"
     sections = sorted(
         p for p in directory.iterdir() if p.is_dir() and p.name[0].isdigit()
     )
     if not sections:
         raise RuntimeError(f"No numbered sections in {directory}")
+    config = root / "pyproject.toml"
+    if config.exists():
+        score = tomllib.loads(config.read_text()).get("tool", {}).get("score", {})
+        if not isinstance(score, dict):
+            raise ValueError("Invalid tool.score table")
+        names = score.get("standalone-sections", [])
+        available = {section.name for section in sections}
+        if (
+            not isinstance(names, list)
+            or not all(isinstance(name, str) and name in available for name in names)
+            or len(names) != len(set(names))
+        ):
+            raise ValueError("Invalid tool.score.standalone-sections in pyproject.toml")
+        standalone.update(names)
     return sections
 
 
-def _test_section(section, result, python_only):
+def _test_section(section, result, python_only, standalone):
     command = [
         sys.executable,
         "music.py",
@@ -31,7 +47,7 @@ def _test_section(section, result, python_only):
         command.append("--do-not-call-lilypond")
     result.update(command=command, returncode=None, lilypond=[])
     tracked = set(os.fsdecode(regression.git(section, "ls-files", "-z")).split("\0"))
-    names = ["music.ily", "music.ly"]
+    names = ["music.ly"] if standalone else ["music.ily", "music.ly"]
     if not python_only:
         names.append("music.pdf")
     layout = section / "layout.ily"
@@ -47,6 +63,14 @@ def _test_section(section, result, python_only):
     for name, snapshot in before.items():
         path = section / name
         regression.check_output(path, snapshot, tracked, result)
+    if standalone and not python_only and not result["issues"]:
+        source = section / "music.ly"
+        if not any(section / event["source"] == source for event in result["lilypond"]):
+            raise RuntimeError("No LilyPond result recorded for music.ly")
+    if not python_only and not result["issues"]:
+        with (section / "music.pdf").open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        result["files"]["music.pdf"]["sha256"] = digest
 
 
 def main():
@@ -61,12 +85,13 @@ def main():
     )
     regression.add_report_option(parser)
     args = parser.parse_args()
+    standalone = set()
     return regression.run_suite(
         args.json,
         "section",
-        _discover,
+        lambda root: _discover(root, standalone),
         lambda section, result: _test_section(
-            section, result, args.do_not_call_lilypond
+            section, result, args.do_not_call_lilypond, section.name in standalone
         ),
         python_only=args.do_not_call_lilypond,
     )

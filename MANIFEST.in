@@ -1,0 +1,6 @@
+include conftest.py
+include scripts/_assembly.py
+include scripts/_regression.py
+include scripts/interpret-build-music.py
+include scripts/test-score-build-music.py
+include scripts/test-sections.py
