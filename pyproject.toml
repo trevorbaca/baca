@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "setuptools.build_meta"
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0.3"]
 
 [project]
 authors = [{name = "Trevor Bača", email = "trevor.baca@gmail.com"}]
@@ -8,10 +8,14 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
 ]
-dependencies = ["abjad>=3.31"]
+dependencies = [
+    "abjad>=4.0",
+    "black",
+    "rmakers>=4.0",
+]
 description = "Trevor Bača's Abjad library."
 keywords = ["abjad", "lilypond", "music composition", "music notation"]
-license = { text = "MIT" }
+license = "MIT"
 name = "baca"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -26,13 +30,13 @@ doctest_optionflags = "ELLIPSIS NORMALIZE_WHITESPACE"
 testpaths = ["source", "tests"]
 
 [tool.setuptools]
-include-package-data = true
-packages = ["baca"]
+include-package-data = false
 package-dir = { "" = "source" }
 
-[tool.setuptools.package-data]
-"*" = ["README.md", "conftest.py"]
-"abjad" = ["**/*"]
+[tool.setuptools.packages.find]
+where = ["source"]
+include = ["baca", "baca.*"]
+namespaces = false
 
-[tool.setuptools.exclude-package-data]
-"*" = ["docs/*"]
+[tool.setuptools.package-data]
+baca = ["scm/*.ily"]
