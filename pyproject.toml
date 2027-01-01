@@ -16,10 +16,11 @@ dependencies = [
 description = "Trevor Bača's Abjad library."
 keywords = ["abjad", "lilypond", "music composition", "music notation"]
 license = "MIT"
+license-files = ["LICENSE"]
 name = "baca"
 readme = "README.md"
 requires-python = ">=3.14"
-version = "3.31"
+version = "4.0"
 
 [project.urls]
 Homepage = "https://github.com/trevorbaca/baca"

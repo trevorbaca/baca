@@ -1,5 +1,5 @@
-Bača 3.22
-=========
+Bača 4.0
+========
 
 [![Python 3.14](
     https://img.shields.io/badge/python-3.14-blue.svg)](
