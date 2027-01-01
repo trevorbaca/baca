@@ -39,8 +39,8 @@ Constellation.
     >>> bar_line = abjad.BarLine("|.")
     >>> abjad.attach(bar_line, last_leaf)
     >>> for string in  (
-    ...     r"\override Score.BarLine.stencil = ##t",
-    ...     r"\override Score.SpanBar.stencil = ##t",
+    ...     r"\revert Score.BarLine.stencil",
+    ...     r"\revert Score.SpanBar.stencil",
     ... ):
     ...     literal = abjad.LilyPondLiteral(string, site="after")
     ...     abjad.attach(literal, last_leaf)
@@ -83,7 +83,7 @@ Constellation.
     ...         \override TextScript.color = #blue
     ...         \override TextScript.staff-padding = 10
     ...         \override TimeSignature.stencil = ##f
-    ...         proportionalNotationDuration = \musicLength 1*1/24
+    ...         proportionalNotationDuration = #1/24
     ...     }
     ... }
     ... '''
@@ -695,8 +695,8 @@ Constellation.
                         r4
                         r4
                         \bar "|."
-                        \override Score.BarLine.stencil = ##t
-                        \override Score.SpanBar.stencil = ##t
+                        \revert Score.BarLine.stencil
+                        \revert Score.SpanBar.stencil
                     }
                 }
             >>

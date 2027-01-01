@@ -306,7 +306,7 @@ def make_single_staff_score(
     leaf = abjad.select.leaf(voice, 0)
     abjad.attach(time_signature, leaf)
     if pndfs is not None:
-        string = rf"\musicLength 1*{pndfs}"
+        string = f"#{pndfs}"
         abjad.setting(score).proportionalNotationDuration = string
     return score
 

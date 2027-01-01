@@ -1,11 +1,18 @@
 import os
+import pathlib
 import sys
+
+import baca
 
 sys.path.insert(0, os.path.abspath("../../source"))
 
+abjad_stylesheet_directories = [
+    str(pathlib.Path(baca.__file__).parent / "scm"),
+]
+
 autodoc_member_order = "groupwise"
 
-copyright = "1997-2025, Trevor Bača."
+copyright = "1997-2027, Trevor Bača."
 
 extensions = [
     "abjad.ext.sphinx",
@@ -35,7 +42,7 @@ html_theme_options = {
     "navigation_depth": 1,
     "sticky_navigation": False,
     "style_external_links": True,
-    "style_nav_header_background": "#BB2299",
+    "style_nav_header_background": "#004488",
 }
 
 intersphinx_mapping = {
@@ -69,8 +76,10 @@ uqbar_book_console_teardown = []
 uqbar_book_extensions = [
     "abjad.ext.sphinx.LilyPondExtension",
 ]
-uqbar_book_strict = False
+uqbar_book_strict = True
 uqbar_book_use_black = True
 uqbar_book_use_cache = True
 
-version = "3.31"
+viewcode_follow_imported_members = False
+version = baca.__version__
+release = version
